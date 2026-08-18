@@ -1,0 +1,131 @@
+================================================================================
+OWASP JUICE SHOP - REPOSITORY SECURITY & CODE QUALITY ASSESSMENT REPORT
+================================================================================
+Generated: 2026-08-11
+Target Repository: OWASP Juice Shop (juice-shop/juice-shop)
+
+SUMMARY OVERVIEW:
+--------------------------------------------------------------------------------
+1. SAST (Static Application Security Testing): INTENTIONALLY VULNERABLE / CRITICAL
+2. SCA (Software Composition Analysis): HIGH RISK (Legacy/Vulnerable Deps)
+3. Secrets Management & Exposure: HIGH RISK (Hardcoded RSA Keys & HMAC Secrets)
+4. IaC (Infrastructure as Code): HIGH RISK (Leaked Keys, Open SG, EFS Misconfig)
+5. SBOM (Software Bill of Materials): PARTIAL (CycloneDX script available)
+6. Licenses: LOW RISK (MIT Core, unmonitored transitive licenses)
+7. Reachability: HIGH RISK (Direct invocation of vulnerable modules in runtime)
+8. Code Quality: MODERATE (ESLint JS Standard, Monolithic server.ts, Loose types)
+9. AI PR Review & CI/CD Pipeline: MODERATE (GitHub Actions, Unpinned action tags)
+
+================================================================================
+1. SAST (STATIC APPLICATION SECURITY TESTING)
+================================================================================
+OWASP Juice Shop is an intentionally insecure web application. Key SAST findings:
+
+- SQL Injection (SQLi):
+  * Unsanitized SQL query concatenations in routes/login.ts, routes/search.ts,
+    and routes/trackOrder.ts using raw Sequelize queries.
+- Cross-Site Scripting (XSS):
+  * DOM-based XSS in frontend Angular search and feedback components.
+  * Stored & Reflected XSS in server-rendered templates (views/) and profile inputs.
+- Broken Access Control & BOLA / IDOR:
+  * Lack of user ownership checks on shopping baskets (routes/basket.ts).
+  * Missing authorization checks on profile updates (routes/updateUserProfile.ts).
+- Path Traversal & Arbitrary File Read:
+  * Insecure file serving in routes/fileServer.ts allowing relative directory
+    traversal (../) to read sensitive files from the ftp/ directory.
+- NoSQL Injection & Insecure Deserialization:
+  * Operator injection ($gt, $where) and unsafe YAML parsing in B2B order
+    processing (routes/b2bOrder.ts).
+- Open Redirect:
+  * Unsanitized redirect destination parameter in routes/redirect.ts.
+
+================================================================================
+2. SCA (SOFTWARE COMPOSITION ANALYSIS)
+================================================================================
+- Vulnerable Dependencies:
+  * Legacy versions locked in package.json (express-jwt, jsonwebtoken, sequelize,
+    marsdb, pdfkit, sanitize-html, juicy-file-drop, vm2).
+  * Legacy Angular & Material versions locked in frontend/package.json.
+- Transitive Vulnerabilities:
+  * Known Prototype Pollution CVEs in utility libraries (lodash, minimist).
+  * ReDoS (Regular Expression Denial of Service) in nested node modules.
+
+================================================================================
+3. SECRETS & SENSITIVE DATA EXPOSURE
+================================================================================
+- Hardcoded RSA Private Keys:
+  * Hardcoded RSA private key in lib/insecurity.ts (Line 21).
+  * Hardcoded RSA private key in infrastructure/terraform/networking.tf (Line 171).
+  * RSA key files stored in repository: encryptionkeys/jwt.key and ctf.key.
+- Hardcoded HMAC Secrets & Passwords:
+  * Hardcoded HMAC key 'pa4qacea4VK9t9nGv7yZtwmj' in lib/insecurity.ts (Line 42).
+  * Seeded plaintext/hashed admin credentials in data/static/users.json.
+
+================================================================================
+4. IAC (INFRASTRUCTURE AS CODE)
+================================================================================
+Infrastructure files under infrastructure/terraform/ and root Dockerfile:
+
+- Terraform Misconfigurations:
+  * RSA Private Key leaked in infrastructure/terraform/networking.tf.
+  * Security groups allowing ingress from 0.0.0.0/0 on ports 80/443.
+  * AWS EFS file system configured with iam = "DISABLED" in infrastructure/terraform/main.tf.
+- Container Misconfigurations:
+  * Unpinned Docker base images without SHA256 digests.
+  * Running as root user without dropping Linux capabilities or enforcing read-only root filesystems.
+
+================================================================================
+5. SBOM (SOFTWARE BILL OF MATERIALS)
+================================================================================
+- Generator Tooling:
+  * Project defines 'npm run sbom' using cyclonedx-npm outputting bom.json.
+- SBOM Coverage Gaps:
+  * Dual-package architecture (root package.json + frontend/package.json) requires
+    multi-target generation to cover both backend and Angular frontend trees.
+
+================================================================================
+6. LICENSES
+================================================================================
+- Project License: MIT License (LICENSE file).
+- Dependency Risks: Transitive dependencies require continuous license checking
+  to ensure compliance against restrictive copyleft (GPL/AGPL) licenses.
+
+================================================================================
+7. REACHABILITY
+================================================================================
+- Reachable Vulnerabilities in Production Execution Paths:
+  * express-jwt & jsonwebtoken are directly invoked in lib/insecurity.ts,
+    making JWT signature bypasses fully reachable.
+  * raw sequelize queries directly called in routes/login.ts (SQLi reachable).
+  * marsdb directly called in B2B order handling (NoSQLi reachable).
+- Unreachable Vulnerabilities:
+  * Dev-dependency vulnerabilities (cypress, vitest, nyc) only exist in testing.
+
+================================================================================
+8. CODE QUALITY
+================================================================================
+- Code Style: JS Standard Style enforced via eslint.config.mjs.
+- Architecture: Monolithic entry point server.ts (~40KB).
+- Type Safety: Frequent usage of @ts-ignore, @ts-expect-error, and loose 'any' casts.
+- Code Duplication: Snippets duplicated in data/static/codefixes/ for RSN testing.
+
+================================================================================
+9. AI PR REVIEW & CI/CD PIPELINE SECURITY
+================================================================================
+- CI/CD Workflows: GitHub Workflows configured in .github/workflows/ (ci.yml,
+  codeql-analysis.yml, pr-compliance.yml, zap_scan.yml).
+- Security Gaps:
+  * Third-party GitHub Actions referenced by version tags (@v3, @v4) rather than
+    immutable SHA commit hashes.
+  * Elevated bot permissions (contents: write, pull-requests: write) on PR events.
+  * AI development guidelines defined in AGENTS.md, but no mandatory AI PR approval gating.
+
+================================================================================
+RECOMMENDATIONS & NOTES
+================================================================================
+1. Production Deployment: Always deploy using root Dockerfile. Do NOT deploy
+   infrastructure/terraform/ to production as it is intentionally insecure.
+2. Refactoring Safety Net: Always run 'npm run rsn' when refactoring code snippet areas.
+3. Remediation: In secure forks, replace hardcoded keys in lib/insecurity.ts with
+   environment variables and sanitize user inputs using parameterized queries.
+================================================================================
