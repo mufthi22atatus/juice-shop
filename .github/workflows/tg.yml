@@ -1,0 +1,35 @@
+name: TigerGate Security
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  TIGERGATE_API_KEY: ${{ secrets.TIGERGATE_API_KEY }}
+  TIGERGATE_API_URL: https://api.staging.tigergate.dev/api/ci
+  # TIGERGATE_REGION: eu1        # the region that issued the key; omit for us1
+
+jobs:
+  pr-scan:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    container:
+      image: tigergate/tigergate-cli:latest 
+    permissions:
+      contents: read
+      pull-requests: write   # PR summary comment
+      statuses: write        # commit status
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # full history for the diff gate
+      - run: tigergate scan --type all --scan-scope diff --upload
+
+  full-scan:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    container:
+      image: tigergate/tigergate-cli:latest 
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: tigergate scan --type all --scan-scope full --upload
