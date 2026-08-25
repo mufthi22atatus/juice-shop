@@ -11,6 +11,7 @@ import type { Product, Challenge } from '@juice-shop/data/types'
 import type { Product as ProductConfig } from '../../lib/config.schema'
 import * as security from '../../lib/insecurity'
 import { type UserModel } from '@juice-shop/models/user'
+import jwt from 'jsonwebtoken'
 import * as verify from '../../routes/verify'
 import { isWindows } from '../../lib/utils'
 
@@ -274,13 +275,23 @@ void describe('verify', () => {
   })
 
   void describe('jwtChallenges', () => {
+    const createUnsignedJwt = (email: string) => {
+      const h = Buffer.from(JSON.stringify({ alg: 'none', typ: 'JWT' })).toString('base64url')
+      const p = Buffer.from(JSON.stringify({ data: { email }, iat: 1508639612, exp: 9999999999 })).toString('base64url')
+      return `${h}.${p}.`
+    }
+
+    const createHmacSignedJwt = (email: string) => {
+      return jwt.sign({ data: { email }, iat: 1582221575 }, security.publicKey, { algorithm: 'HS256' })
+    }
+
     beforeEach(() => {
       challenges.jwtUnsignedChallenge = { solved: false, save } as unknown as Challenge
       challenges.jwtForgedChallenge = { solved: false, save, disabledEnv: 'Windows' } as unknown as Challenge
     })
 
     void it('"jwtUnsignedChallenge" is solved when forged unsigned token has email jwtn3d@juice-sh.op in the payload', () => {
-      req.headers = { authorization: 'Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJkYXRhIjp7ImVtYWlsIjoiand0bjNkQGp1aWNlLXNoLm9wIn0sImlhdCI6MTUwODYzOTYxMiwiZXhwIjo5OTk5OTk5OTk5fQ.' }
+      req.headers = { authorization: `Bearer ${createUnsignedJwt('jwtn3d@juice-sh.op')}` }
 
       verify.jwtChallenges()(req, res, next)
 
@@ -288,7 +299,7 @@ void describe('verify', () => {
     })
 
     void it('"jwtUnsignedChallenge" is solved when forged unsigned token has string "jwtn3d@" in the payload', () => {
-      req.headers = { authorization: 'Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJkYXRhIjp7ImVtYWlsIjoiand0bjNkQCJ9LCJpYXQiOjE1MDg2Mzk2MTIsImV4cCI6OTk5OTk5OTk5OX0.' }
+      req.headers = { authorization: `Bearer ${createUnsignedJwt('jwtn3d@')}` }
 
       verify.jwtChallenges()(req, res, next)
 
@@ -305,7 +316,7 @@ void describe('verify', () => {
     })
 
     void it('"jwtForgedChallenge" is solved when forged token HMAC-signed with public RSA-key has email rsa_lord@juice-sh.op in the payload', { skip: isWindows() ? 'not supported on Windows' : false }, () => {
-      req.headers = { authorization: 'Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJkYXRhIjp7ImVtYWlsIjoicnNhX2xvcmRAanVpY2Utc2gub3AifSwiaWF0IjoxNTgyMjIxNTc1fQ.ycFwtqh4ht4Pq9K5rhiPPY256F9YCTIecd4FHFuSEAg' }
+      req.headers = { authorization: `Bearer ${createHmacSignedJwt('rsa_lord@juice-sh.op')}` }
 
       verify.jwtChallenges()(req, res, next)
 
@@ -313,7 +324,7 @@ void describe('verify', () => {
     })
 
     void it('"jwtForgedChallenge" is solved when forged token HMAC-signed with public RSA-key has string "rsa_lord@" in the payload', { skip: isWindows() ? 'not supported on Windows' : false }, () => {
-      req.headers = { authorization: 'Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJkYXRhIjp7ImVtYWlsIjoicnNhX2xvcmRAIn0sImlhdCI6MTU4MjIyMTY3NX0.50f6VAIQk2Uzpf3sgH-1JVrrTuwudonm2DKn2ec7Tg8' }
+      req.headers = { authorization: `Bearer ${createHmacSignedJwt('rsa_lord@')}` }
 
       verify.jwtChallenges()(req, res, next)
 

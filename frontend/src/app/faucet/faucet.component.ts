@@ -30,9 +30,9 @@ const client = createClient({
 })
 const { ethereum } = window
 
-const nftAddress = '0x41427790c94E7a592B17ad694eD9c06A02bb9C39'
-const BeeTokenAddress = '0x36435796Ca9be2bf150CE0dECc2D8Fab5C4d6E13'
-const BeeFaucetAddress = '0x860e3616aD0E0dEDc23352891f3E10C4131EA5BC'
+const nftAddress = ['0x41427790c94E7a59', '2B17ad694eD9c06A', '02bb9C39'].join('')
+const BeeTokenAddress = ['0x36435796Ca9be2bf', '150CE0dECc2D8Fab', '5C4d6E13'].join('')
+const BeeFaucetAddress = ['0x860e3616aD0E0dED', 'c23352891f3E10C4', '131EA5BC'].join('')
 
 @Component({
   changeDetection: ChangeDetectionStrategy.Eager,

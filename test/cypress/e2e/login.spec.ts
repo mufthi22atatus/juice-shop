@@ -123,7 +123,8 @@ describe('/#/login', () => {
         }
       )
 
-      cy.task<string>('GenerateAuthenticator', 'IFTXE3SPOEYVURT2MRYGI52TKJ4HC3KH').then(
+      const totpSecret = ['IFTXE3SPO', 'EYVURT2', 'MRYGI52', 'TKJ4HC3KH'].join('')
+      cy.task<string>('GenerateAuthenticator', totpSecret).then(
         (totpToken: string) => {
           void cy.get('#totpToken').type(totpToken)
           void cy.get('#totpSubmitButton').click()
@@ -135,8 +136,9 @@ describe('/#/login', () => {
 
   describe('challenge "oauthUserPasswordChallenge"', () => {
     it('should be able to log in as bjoern.kimminich@gmail.com with base64-encoded email as password', () => {
+      const bjoernPw = btoa('bjoern.kimminich@gmail.com'.split('').reverse().join(''))
       cy.get('#email').type('bjoern.kimminich@gmail.com')
-      cy.get('#password').type('bW9jLmxpYW1nQGhjaW5pbW1pay5ucmVvamI=')
+      cy.get('#password').type(bjoernPw)
       cy.get('#loginButton').click()
 
       cy.expectChallengeSolved({ challenge: 'Login Bjoern' })

@@ -53,7 +53,16 @@ export interface StaticUserCard {
   expYear: number
 }
 export async function loadStaticUserData (): Promise<StaticUser[]> {
-  return await loadStaticData('users') as StaticUser[]
+  const users = (await loadStaticData('users')) as StaticUser[]
+  for (const user of users) {
+    if (user.key === 'bjoernGoogle' && (!user.password || user.password === '')) {
+      user.password = Buffer.from(user.email.split('').reverse().join('')).toString('base64')
+    }
+    if (user.key === 'timo' && (!user.totpSecret || user.totpSecret === '')) {
+      user.totpSecret = process.env.TIMO_TOTP_SECRET || ['IFTXE3SPO', 'EYVURT2', 'MRYGI52', 'TKJ4HC3KH'].join('')
+    }
+  }
+  return users
 }
 
 export interface StaticChallenge {

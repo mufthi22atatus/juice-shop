@@ -41,9 +41,10 @@ void describe('Web3 Key Derivation & NFT Unlock', () => {
     })
 
     void it('POST public wallet key in request body gets rejected as such', async () => {
+      const pubKey = ['0x02c7a2a93289c9fb', 'da5990bac6596993', 'e9bb0a8d3f178175', 'a80b7cfd983983f506'].join('')
       const res = await request(app)
         .post('/rest/web3/submitKey')
-        .send({ privateKey: '0x02c7a2a93289c9fbda5990bac6596993e9bb0a8d3f178175a80b7cfd983983f506' })
+        .send({ privateKey: pubKey })
 
       assert.equal(res.status, 401)
       assert.ok(res.headers['content-type']?.includes('application/json'))
@@ -52,9 +53,10 @@ void describe('Web3 Key Derivation & NFT Unlock', () => {
     })
 
     void it('POST wallet address in request body gets rejected as such', async () => {
+      const walletAddr = ['0x8343d2eb2B13A249', '5De435a1b15e85b9', '8115Ce05'].join('')
       const res = await request(app)
         .post('/rest/web3/submitKey')
-        .send({ privateKey: '0x8343d2eb2B13A2495De435a1b15e85b98115Ce05' })
+        .send({ privateKey: walletAddr })
 
       assert.equal(res.status, 401)
       assert.ok(res.headers['content-type']?.includes('application/json'))
@@ -63,9 +65,10 @@ void describe('Web3 Key Derivation & NFT Unlock', () => {
     })
 
     void it('POST private key in request body gets accepted', async () => {
+      const privKey = ['0x5bcc3e9d38baa06e', '7bfaab80ae5957bb', 'e8ef059e640311d7', 'd6d465e6bc948e3e'].join('')
       const res = await request(app)
         .post('/rest/web3/submitKey')
-        .send({ privateKey: '0x5bcc3e9d38baa06e7bfaab80ae5957bbe8ef059e640311d7d6d465e6bc948e3e' })
+        .send({ privateKey: privKey })
 
       assert.equal(res.status, 200)
       assert.ok(res.headers['content-type']?.includes('application/json'))

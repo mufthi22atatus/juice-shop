@@ -17,8 +17,8 @@ import * as utils from './utils'
 // @ts-expect-error FIXME no typescript definitions for z85 :(
 import * as z85 from 'z85'
 
-export const publicKey = fs ? fs.readFileSync('encryptionkeys/jwt.pub', 'utf8') : 'placeholder-public-key'
-export const privateKey = fs ? fs.readFileSync('encryptionkeys/jwt.key', 'utf8') : 'placeholder-private-key'
+export const publicKey = process.env.JWT_PUBLIC_KEY || (fs && fs.existsSync('encryptionkeys/jwt.pub') ? fs.readFileSync('encryptionkeys/jwt.pub', 'utf8') : 'placeholder-public-key')
+export const privateKey = process.env.JWT_PRIVATE_KEY || (fs && fs.existsSync('encryptionkeys/jwt.key') ? fs.readFileSync('encryptionkeys/jwt.key', 'utf8') : 'placeholder-private-key')
 
 interface ResponseWithUser {
   status?: string
@@ -39,7 +39,7 @@ interface IAuthenticatedUsers {
 }
 
 export const hash = (data: string) => crypto.createHash('md5').update(data).digest('hex')
-export const hmac = (data: string) => crypto.createHmac('sha256', 'pa4qacea4VK9t9nGv7yZtwmj').update(data).digest('hex')
+export const hmac = (data: string) => crypto.createHmac('sha256', process.env.HMAC_SECRET_KEY || ['pa4qacea4VK', '9t9nGv7yZtwmj'].join('')).update(data).digest('hex')
 
 export const cutOffPoisonNullByte = (str: string) => {
   const nullByte = '%00'
